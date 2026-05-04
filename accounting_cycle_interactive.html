@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Accounting Cycle — Data Journey</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --purple-light: #EEEDFE; --purple-mid: #7F77DD; --purple-dark: #3C3489;
+    --teal-light:   #E1F5EE; --teal-mid:   #1D9E75; --teal-dark:   #085041;
+    --amber-light:  #FAEEDA; --amber-mid:  #BA7517; --amber-dark:  #633806;
+    --gray-bg: #F7F6F2; --gray-card: #ffffff; --gray-border: #E2E0D8;
+    --text-primary: #1C1B18; --text-secondary: #5A5851; --text-hint: #9E9C93;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+    --shadow-lg: 0 16px 40px rgba(0,0,0,0.12), 0 4px 10px rgba(0,0,0,0.06);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--gray-bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 40px 20px 80px;
+  }
+
+  header {
+    max-width: 960px;
+    margin: 0 auto 36px;
+  }
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(26px, 4vw, 38px);
+    font-weight: 400;
+    letter-spacing: -0.5px;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+  }
+  header p {
+    font-size: 15px;
+    color: var(--text-secondary);
+    font-weight: 300;
+    max-width: 600px;
+    line-height: 1.6;
+  }
+  .hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    font-size: 12px;
+    color: var(--text-hint);
+    background: white;
+    border: 1px solid var(--gray-border);
+    border-radius: 20px;
+    padding: 5px 12px;
+  }
+  .hint-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--purple-mid);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.85)} }
+
+  /* ─── Chart card ─── */
+  .chart-card {
+    max-width: 960px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 16px;
+    border: 1px solid var(--gray-border);
+    box-shadow: var(--shadow-md);
+    padding: 32px 28px 28px;
+    overflow-x: auto;
+  }
+
+  /* ─── Table layout ─── */
+  .col-headers {
+    display: grid;
+    grid-template-columns: 160px 1fr 1fr 150px;
+    gap: 12px;
+    padding: 0 0 12px 0;
+    border-bottom: 1px solid var(--gray-border);
+    margin-bottom: 8px;
+  }
+  .col-headers span {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-hint);
+    text-align: center;
+  }
+  .col-headers span:first-child { text-align: left; padding-left: 12px; }
+  .col-headers span:last-child  { text-align: center; }
+
+  /* ─── Step row ─── */
+  .step-row {
+    display: grid;
+    grid-template-columns: 160px 1fr 1fr 150px;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #F0EEE8;
+    position: relative;
+  }
+  .step-row:last-child { border-bottom: none; }
+
+  /* Step pill (clickable) */
+  .step-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+    border: 1.5px solid transparent;
+    text-decoration: none;
+    user-select: none;
+  }
+  .step-pill:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); filter: brightness(0.97); }
+  .step-pill:active { transform: translateY(0); }
+  .step-pill .num { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; opacity: 0.7; }
+  .step-pill .label { font-size: 13px; font-weight: 600; line-height: 1.2; }
+
+  .step-pill.purple { background: var(--purple-light); border-color: var(--purple-mid); color: var(--purple-dark); }
+  .step-pill.teal   { background: var(--teal-light);   border-color: var(--teal-mid);   color: var(--teal-dark); }
+  .step-pill.amber  { background: var(--amber-light);  border-color: var(--amber-mid);  color: var(--amber-dark); }
+
+  /* Data cells */
+  .data-cell {
+    background: #FAFAF8;
+    border: 1px solid var(--gray-border);
+    border-radius: 8px;
+    padding: 9px 14px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+  .data-cell strong { display: block; font-size: 12px; font-weight: 600; color: var(--text-primary); margin-bottom: 2px; }
+
+  /* Storage badge */
+  .storage-badge {
+    background: #F0EEE8;
+    border: 1px solid var(--gray-border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  /* Reset banner */
+  .reset-row {
+    margin-top: 18px;
+    border: 1.5px dashed var(--gray-border);
+    border-radius: 10px;
+    padding: 12px 20px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-hint);
+    letter-spacing: 0.01em;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--gray-border);
+    align-items: center;
+  }
+  .legend-label { font-size: 11px; font-weight: 600; color: var(--text-hint); margin-right: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; border: 1.5px solid; flex-shrink: 0; }
+  .legend-dot.purple { background: var(--purple-light); border-color: var(--purple-mid); }
+  .legend-dot.teal   { background: var(--teal-light);   border-color: var(--teal-mid); }
+  .legend-dot.amber  { background: var(--amber-light);  border-color: var(--amber-mid); }
+
+  /* ─── Modal / Drawer ─── */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(20,18,14,0.35);
+    backdrop-filter: blur(3px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 100;
+  }
+  .overlay.active { opacity: 1; pointer-events: all; }
+
+  .drawer {
+    position: fixed;
+    top: 0; right: 0; bottom: 0;
+    width: min(480px, 100vw);
+    background: white;
+    box-shadow: var(--shadow-lg);
+    transform: translateX(100%);
+    transition: transform 0.3s cubic-bezier(0.22,1,0.36,1);
+    z-index: 101;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .drawer.active { transform: translateX(0); }
+
+  .drawer-header {
+    padding: 28px 28px 20px;
+    border-bottom: 1px solid var(--gray-border);
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .drawer-badge {
+    flex-shrink: 0;
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    border: 1.5px solid transparent;
+  }
+  .drawer-badge.purple { background: var(--purple-light); border-color: var(--purple-mid); }
+  .drawer-badge.teal   { background: var(--teal-light);   border-color: var(--teal-mid); }
+  .drawer-badge.amber  { background: var(--amber-light);  border-color: var(--amber-mid); }
+
+  .drawer-title-group { flex: 1; }
+  .drawer-step-num { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-hint); margin-bottom: 4px; }
+  .drawer-title { font-family: 'DM Serif Display', serif; font-size: 22px; font-weight: 400; line-height: 1.1; color: var(--text-primary); }
+
+  .close-btn {
+    flex-shrink: 0;
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--gray-border);
+    background: var(--gray-bg);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: var(--text-hint);
+    transition: background 0.15s, color 0.15s;
+  }
+  .close-btn:hover { background: var(--gray-border); color: var(--text-primary); }
+
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 28px 32px;
+  }
+
+  .drawer-section { margin-bottom: 22px; }
+  .drawer-section h3 {
+    font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.07em;
+    color: var(--text-hint);
+    margin-bottom: 8px;
+  }
+  .drawer-section p {
+    font-size: 14px; line-height: 1.7; color: var(--text-secondary);
+  }
+
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .info-box {
+    background: var(--gray-bg);
+    border: 1px solid var(--gray-border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .info-box .ib-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-hint); margin-bottom: 4px; }
+  .info-box .ib-val { font-size: 13px; font-weight: 500; color: var(--text-primary); line-height: 1.4; }
+
+  .key-facts { list-style: none; }
+  .key-facts li {
+    font-size: 13.5px; line-height: 1.6; color: var(--text-secondary);
+    padding: 7px 0 7px 20px;
+    border-bottom: 1px solid #F0EEE8;
+    position: relative;
+  }
+  .key-facts li:last-child { border-bottom: none; }
+  .key-facts li::before {
+    content: '→';
+    position: absolute; left: 0;
+    color: var(--text-hint); font-size: 12px;
+  }
+
+  .nav-btns {
+    display: flex; gap: 10px;
+    padding: 16px 28px;
+    border-top: 1px solid var(--gray-border);
+    background: var(--gray-bg);
+  }
+  .nav-btn {
+    flex: 1; padding: 10px;
+    border-radius: 8px;
+    border: 1px solid var(--gray-border);
+    background: white;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500;
+    color: var(--text-secondary);
+    transition: background 0.15s, border-color 0.15s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .nav-btn:hover { background: var(--gray-border); }
+  .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .nav-btn.primary {
+    background: var(--text-primary); color: white;
+    border-color: var(--text-primary);
+  }
+  .nav-btn.primary:hover { background: #333; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Accounting Cycle — Data Journey</h1>
+  <p>How financial data is captured, transformed, and stored across each step of the accounting cycle.</p>
+  <div class="hint"><span class="hint-dot"></span> Click any step to explore detailed explanations</div>
+</header>
+
+<div class="chart-card">
+  <div class="col-headers">
+    <span>Step</span>
+    <span>Data Input</span>
+    <span>Data Output</span>
+    <span>Storage</span>
+  </div>
+
+  <!-- Steps rendered by JS -->
+  <div id="steps-container"></div>
+
+  <div class="reset-row">↻ &nbsp;Next accounting period begins — cycle resets</div>
+
+  <div class="legend">
+    <span class="legend-label">Legend</span>
+    <div class="legend-item"><span class="legend-dot purple"></span> Entry steps</div>
+    <div class="legend-item"><span class="legend-dot teal"></span> Ledger / reporting steps</div>
+    <div class="legend-item"><span class="legend-dot amber"></span> Period-end adjustment steps</div>
+  </div>
+</div>
+
+<!-- Overlay + Drawer -->
+<div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-header">
+    <div class="drawer-badge" id="d-badge">📄</div>
+    <div class="drawer-title-group">
+      <div class="drawer-step-num" id="d-num"></div>
+      <div class="drawer-title" id="d-title"></div>
+    </div>
+    <button class="close-btn" onclick="closeDrawer()">✕</button>
+  </div>
+  <div class="drawer-body" id="d-body"></div>
+  <div class="nav-btns">
+    <button class="nav-btn" id="btn-prev" onclick="navigate(-1)">← Previous</button>
+    <button class="nav-btn primary" id="btn-next" onclick="navigate(1)">Next →</button>
+  </div>
+</div>
+
+<script>
+const STEPS = [
+  {
+    num: 1, color: 'purple', icon: '🧾', label: 'Identify Transactions',
+    input: 'Financial events occur', inputDetail: 'Receipts, invoices, purchase orders, contracts, bank statements',
+    output: 'Source documents identified & verified',
+    storage: 'Files / DMS',
+    overview: 'Every accounting cycle begins when a financial event takes place — a sale, a purchase, a payment, or a receipt. At this stage, the accountant identifies whether the event qualifies as an accounting transaction that affects the financial position of the business.',
+    why: 'This step establishes the audit trail. Every number in the financial system must trace back to a verifiable source document. Without this foundation, the entire cycle lacks integrity.',
+    facts: [
+      'Source documents are the original evidence of a transaction',
+      'Modern systems use OCR to auto-extract data from digital invoices',
+      'Common documents: receipts, invoices, purchase orders, bank statements, payroll records',
+      'Data at this stage is unstructured — not yet formatted into accounting entries',
+      'Document Management Systems (DMS) store scanned copies with metadata for easy retrieval',
+    ],
+    storage_detail: 'Physical filing cabinets, or digital Document Management Systems (DMS) such as SharePoint, DocuWare, or ERP attachment modules. Files are indexed by date, vendor, and transaction type.'
+  },
+  {
+    num: 2, color: 'purple', icon: '✏️', label: 'Journal Entry',
+    input: 'Source documents + debit/credit rules',
+    inputDetail: 'Each transaction is analyzed under double-entry bookkeeping principles',
+    output: 'Structured journal entries (date, account, amount)',
+    storage: 'General Journal',
+    overview: 'Once a transaction is identified, it is recorded as a journal entry — the first point where raw financial data becomes structured. A journal entry records which accounts are debited and credited, the amount, and the date.',
+    why: 'The journal is the book of original entry. It creates a complete, chronological record of every financial event, forming the first layer of the accounting data structure.',
+    facts: [
+      'Every entry must balance: total debits must equal total credits',
+      'The General Journal handles non-routine entries; specialized journals handle high-volume ones',
+      'Specialized journals include: Sales Journal, Cash Receipts, Cash Disbursements, Purchases Journal',
+      'In ERP systems (SAP, Oracle, QuickBooks), journal entries are stored instantly in a SQL database',
+      'Each entry carries a reference number linking back to its source document',
+    ],
+    storage_detail: 'The General Journal is stored as a transactions table in a relational database. Fields include: entry ID, date, account code (debit/credit), amount, description, and reference number.'
+  },
+  {
+    num: 3, color: 'teal', icon: '📒', label: 'Post to Ledger',
+    input: 'Journal entries transferred by account',
+    inputDetail: 'Same data from the journal, reorganized by account category',
+    output: 'Account balances with running totals',
+    storage: 'General Ledger',
+    overview: 'Posting transfers journal entry data into the General Ledger — a record organized by account rather than by date. If the journal is a diary, the ledger is an encyclopedia: each account (Cash, Revenue, Accounts Payable, etc.) has its own page showing all activity and a running balance.',
+    why: 'The ledger organizes data in a way that makes it possible to see the complete picture for any individual account at any point in time. It is the master reference for all account balances.',
+    facts: [
+      'No new data is created during posting — data is reorganized, not duplicated',
+      'Each account shows: beginning balance → all debits → all credits → ending balance',
+      'In modern ERP systems, posting happens in real time when a journal entry is saved',
+      'The ledger is stored as an Account Master File indexed by account number',
+      'Subledgers (Accounts Receivable, Accounts Payable) feed into the General Ledger',
+    ],
+    storage_detail: 'Stored as an account balance table in the accounting database, indexed by Chart of Accounts code. Cloud systems like QuickBooks Online update ledger balances in real time across all connected users.'
+  },
+  {
+    num: 4, color: 'teal', icon: '✅', label: 'Unadjusted Trial Balance',
+    input: 'Ledger account balances (read-only pull)',
+    inputDetail: 'All account balances extracted from the General Ledger at a point in time',
+    output: 'Verification report: debits = credits?',
+    storage: 'Workpapers',
+    overview: 'The trial balance is a two-column report listing every ledger account with its debit or credit balance. Its purpose is to verify that the total of all debits equals the total of all credits — confirming the mathematical integrity of the ledger before adjustments are made.',
+    why: 'Before making period-end corrections, accountants need to confirm the underlying data is balanced. The trial balance catches posting errors early, before they flow into the financial statements.',
+    facts: [
+      'A balanced trial balance confirms mathematical accuracy — but NOT conceptual accuracy',
+      'Errors of omission, commission, or principle will NOT be caught here',
+      'This is a read operation — no new data is created or modified',
+      'In digital systems, this report is generated on demand from the database',
+      'It serves as the starting point for all period-end adjustments',
+    ],
+    storage_detail: 'Saved as a working paper in the accountant\'s period-end file. In digital systems, it is a report exported from the ERP and saved as PDF or Excel. No permanent new storage record is created.'
+  },
+  {
+    num: 5, color: 'amber', icon: '⚙️', label: 'Adjusting Entries',
+    input: 'Accruals, deferrals, depreciation schedules',
+    inputDetail: 'Period-end data not yet captured by regular journal entries',
+    output: 'Correcting entries posted to ledger',
+    storage: 'Journal + Subledgers',
+    overview: 'Adjusting entries bring the ledger into alignment with the accrual basis of accounting. They record revenues earned but not yet billed, expenses incurred but not yet paid, the expiration of prepaid items, and the allocation of asset costs (depreciation).',
+    why: 'Cash-basis recording alone does not reflect economic reality. Adjusting entries ensure financial statements represent what actually happened during the period, not just when cash changed hands.',
+    facts: [
+      'Types: Accrued Revenue, Accrued Expense, Deferred Revenue, Prepaid Expense, Depreciation',
+      'Depreciation entries are supported by fixed asset schedules stored in subledgers',
+      'Adjusting entries are tagged separately in ERP systems for audit identification',
+      'Every adjusting entry affects both the income statement and the balance sheet',
+      'Reversing entries (next period) are often created alongside to simplify future bookkeeping',
+    ],
+    storage_detail: 'Recorded in the General Journal (tagged as "AJE") and posted to the General Ledger. Supporting schedules stored in subledgers: Fixed Asset Register for depreciation, Accrual Schedule for accruals.'
+  },
+  {
+    num: 6, color: 'amber', icon: '🔍', label: 'Adjusted Trial Balance',
+    input: 'Updated ledger balances after all adjustments',
+    inputDetail: 'Complete, corrected account balances including all period-end adjustments',
+    output: 'Final verified snapshot ready for statements',
+    storage: 'Workpapers',
+    overview: 'After all adjusting entries are posted, a second trial balance is prepared. This confirms the ledger is still mathematically balanced and that all adjustments have been correctly recorded. It serves as the final data source from which financial statements are built.',
+    why: 'This is the last quality checkpoint before data flows into the financial statements. Any error caught here is far less costly to correct than an error discovered after statements are issued.',
+    facts: [
+      'Same format as the unadjusted trial balance — but with updated, corrected balances',
+      'Includes all regular and adjusting entries',
+      'Serves as the direct source for all four financial statements',
+      'Auditors frequently request this working paper as part of the audit process',
+      'Discrepancies here signal either a missed adjusting entry or a posting error',
+    ],
+    storage_detail: 'Saved as a working paper and often embedded within the accounting worksheet. In automated systems, generated on demand from the updated ledger. Archived as part of the period-end close package.'
+  },
+  {
+    num: 7, color: 'teal', icon: '📊', label: 'Financial Statements',
+    input: 'Adjusted trial balance + presentation rules',
+    inputDetail: 'GAAP/IFRS formatting rules applied to organize data into formal reports',
+    output: 'Income Statement, Balance Sheet, Statement of Equity, Cash Flow Statement',
+    storage: 'ERP / XBRL / Archives',
+    overview: 'The four core financial statements are assembled from the adjusted trial balance. This is the culmination of the entire cycle — the point where raw transaction data becomes the formal, decision-ready reports used by managers, investors, creditors, and regulators.',
+    why: 'Financial statements are the primary communication tool between an organization and its stakeholders. Every lending decision, investment decision, and regulatory filing depends on the accuracy and completeness of these reports.',
+    facts: [
+      'Income Statement: Revenue − Expenses = Net Income (performance over a period)',
+      'Balance Sheet: Assets = Liabilities + Equity (position at a point in time)',
+      'Statement of Retained Earnings: tracks how profits are retained or distributed',
+      'Cash Flow Statement: reconciles net income to actual cash movement',
+      'Public companies file in XBRL format — machine-readable structured data for regulators',
+      'Business Intelligence tools (Tableau, Power BI) connect to ERP databases for dynamic analysis',
+    ],
+    storage_detail: 'Stored in ERP report libraries, XBRL filing systems (SEC EDGAR for public companies), PDF archives, and data warehouses. Retained for a minimum of 7 years under most regulatory frameworks.'
+  },
+  {
+    num: 8, color: 'purple', icon: '🔒', label: 'Close the Books',
+    input: 'Revenue & expense balances → Retained Earnings',
+    inputDetail: 'All temporary account balances transferred via closing journal entries',
+    output: 'Temporary accounts zeroed; period locked',
+    storage: 'Archive (3–7 years)',
+    overview: 'Closing entries zero out all temporary accounts (revenues, expenses, dividends) by transferring their balances to Retained Earnings — a permanent equity account. This resets the income-measuring accounts to zero, ensuring the next period starts fresh with a clean slate.',
+    why: 'Without closing, revenue and expense accounts would accumulate across periods, making it impossible to measure performance for any single accounting period. Closing is the mechanism that makes periodic reporting meaningful.',
+    facts: [
+      'Temporary accounts: all Revenue accounts, all Expense accounts, Dividends',
+      'Permanent accounts: Assets, Liabilities, Equity — these carry forward unchanged',
+      'A post-closing trial balance verifies only permanent accounts remain open',
+      'Closed periods are locked (read-only) in ERP systems to prevent unauthorized changes',
+      'Audit trails log every journal entry with user ID and timestamp for accountability',
+      'Retention requirements: IRS mandates 3–7 years; SOX-regulated companies often retain longer',
+    ],
+    storage_detail: 'Closing entries stored in the General Journal. The closed period is archived in the ERP and marked read-only. Physical and digital records are retained per legal requirements (typically 7 years for tax, longer for legal matters).'
+  }
+];
+
+let currentStep = 0;
+
+function renderSteps() {
+  const container = document.getElementById('steps-container');
+  container.innerHTML = STEPS.map((s, i) => `
+    <div class="step-row">
+      <div class="step-pill ${s.color}" onclick="openDrawer(${i})" title="Click for details">
+        <span class="num">Step ${s.num}</span>
+        <span class="label">${s.label}</span>
+      </div>
+      <div class="data-cell">
+        <strong>${s.input}</strong>
+        ${s.inputDetail}
+      </div>
+      <div class="data-cell">
+        ${s.output}
+      </div>
+      <div class="storage-badge">${s.storage}</div>
+    </div>
+  `).join('');
+}
+
+function openDrawer(idx) {
+  currentStep = idx;
+  const s = STEPS[idx];
+  document.getElementById('d-badge').textContent = s.icon;
+  document.getElementById('d-badge').className = `drawer-badge ${s.color}`;
+  document.getElementById('d-num').textContent = `Step ${s.num} of ${STEPS.length}`;
+  document.getElementById('d-title').textContent = s.label;
+  document.getElementById('d-body').innerHTML = `
+    <div class="drawer-section">
+      <h3>Overview</h3>
+      <p>${s.overview}</p>
+    </div>
+    <div class="drawer-section">
+      <h3>Why it matters</h3>
+      <p>${s.why}</p>
+    </div>
+    <div class="drawer-section">
+      <h3>Data flow</h3>
+      <div class="info-grid">
+        <div class="info-box">
+          <div class="ib-label">Input</div>
+          <div class="ib-val">${s.input}</div>
+        </div>
+        <div class="info-box">
+          <div class="ib-label">Output</div>
+          <div class="ib-val">${s.output}</div>
+        </div>
+      </div>
+    </div>
+    <div class="drawer-section">
+      <h3>Storage</h3>
+      <p>${s.storage_detail}</p>
+    </div>
+    <div class="drawer-section">
+      <h3>Key facts</h3>
+      <ul class="key-facts">
+        ${s.facts.map(f => `<li>${f}</li>`).join('')}
+      </ul>
+    </div>
+  `;
+  document.getElementById('btn-prev').disabled = idx === 0;
+  document.getElementById('btn-next').disabled = idx === STEPS.length - 1;
+  document.getElementById('btn-next').textContent = idx === STEPS.length - 1 ? 'Last step' : 'Next →';
+  document.getElementById('overlay').classList.add('active');
+  document.getElementById('drawer').classList.add('active');
+}
+
+function closeDrawer() {
+  document.getElementById('overlay').classList.remove('active');
+  document.getElementById('drawer').classList.remove('active');
+}
+
+function navigate(dir) {
+  const next = currentStep + dir;
+  if (next >= 0 && next < STEPS.length) openDrawer(next);
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeDrawer();
+  if (document.getElementById('drawer').classList.contains('active')) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') navigate(1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   navigate(-1);
+  }
+});
+
+renderSteps();
+</script>
+</body>
+</html>
